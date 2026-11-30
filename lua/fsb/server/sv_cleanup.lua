@@ -33,10 +33,8 @@ concommand.Add("gmod_admin_cleanup",function(ply)
 	if ply ~= NULL and not ply:IsAdmin() then return end
     local CLEANUP_TIME = 60
     FSB.CleanUpMap(CLEANUP_TIME)
-	local nick
-	if ply == NULL then
-		nick = "[Console]"
-	else
+	local nick = "[Console]"
+	if IsValid(ply) then
 		nick = ply:Nick()
 	end
     PrintMessage(HUD_PRINTTALK,nick.." started a map cleanup.")
