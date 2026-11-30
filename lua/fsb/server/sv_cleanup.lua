@@ -1,4 +1,3 @@
-
 local cleanup_in_progress = false
 
 function FSB.CleanUpMap(time_until_cleanup)
@@ -27,3 +26,9 @@ end
 function FSB.IsCleanUpInProgress()
 	return cleanup_in_progress
 end
+concommand.Remove("gmod_admin_cleanup")
+concommand.Add("gmod_admin_cleanup",function(ply)
+    local CLEANUP_TIME = 60
+    FSB.CleanUpMap(CLEANUP_TIME)
+    PrintMessage(HUD_PRINTTALK,ply:Nick().." started a map cleanup.")
+end)
