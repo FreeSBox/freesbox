@@ -1,4 +1,3 @@
-
 local cleanup_in_progress = false
 
 function FSB.CleanUpMap(time_until_cleanup)
@@ -27,3 +26,16 @@ end
 function FSB.IsCleanUpInProgress()
 	return cleanup_in_progress
 end
+
+-- If you need to cleanup the map fast, just use ulx cleanup 10. Leave some warning atleast, dimwit
+concommand.Remove("gmod_admin_cleanup")
+concommand.Add("gmod_admin_cleanup",function(ply)
+	if ply ~= NULL and not ply:IsAdmin() then return end
+    local CLEANUP_TIME = 60
+    FSB.CleanUpMap(CLEANUP_TIME)
+	local nick = "[Console]"
+	if IsValid(ply) then
+		nick = ply:Nick()
+	end
+    PrintMessage(HUD_PRINTTALK,nick.." started a map cleanup.")
+end)
