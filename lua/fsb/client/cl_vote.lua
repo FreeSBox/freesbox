@@ -359,7 +359,6 @@ local function openPetitionWindow()
 	end
 
 	VoteWindow.OnClose = function (self)
-		gui.EnableScreenClicker(false)
 		VoteWindowState = eWindowMode.Closed
 	end
 

@@ -39,6 +39,8 @@ local scoreboard =
 	ent_counts = {},
 	ctx_menu = nil,
 
+	cursor_active = false,
+
 	player_button_right_info = {
 		function (ply, right_pad, w, h) -- ping
 			surface.SetTextColor(255,255,255)
@@ -417,12 +419,15 @@ function scoreboard:Close()
 	self.panel:SetVisible(false)
 	self.panel:Remove()
 
-	if scoreboard.ctx_menu then
-		scoreboard.ctx_menu:Remove()
-		scoreboard.ctx_menu = nil
+	if self.ctx_menu then
+		self.ctx_menu:Remove()
+		self.ctx_menu = nil
 	end
 
-	gui.EnableScreenClicker(false)
+	if self.cursor_active then
+		gui.EnableScreenClicker(false)
+		self.cursor_active = false
+	end
 end
 
 function scoreboard:IsOpen()
@@ -431,8 +436,11 @@ end
 
 hook.Add("PlayerBindPress", "block_alt_fire_in_tab", function (ply, bind, pressed, code)
 	if ply ~= LocalPlayer() then return end
-	if string.find(bind, "attack2") and scoreboard:IsOpen() then
-		gui.EnableScreenClicker(true)
+	if scoreboard:IsOpen() and string.find(bind, "attack2") then
+		if not scoreboard.cursor_active then
+			gui.EnableScreenClicker(true)
+			scoreboard.cursor_active = true
+		end
 		return true
 	end
 end)
