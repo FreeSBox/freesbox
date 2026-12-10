@@ -1,3 +1,4 @@
+---@diagnostic disable: inject-field
 if util.IsBinaryModuleInstalled("tickrate") then
 	require("tickrate")
 else
@@ -19,21 +20,22 @@ else
 	end)
 end
 
----@diagnostic disable: inject-field
-local EXTINGUISH_THRESHOLD = 100 -- MSPT for the server to extinguish all the fires
-local CLEANUP_THRESHOLD = 1200 -- milliseconds
-local PENETRATION_STOPPER_THRESHOLD = 50 -- milliseconds
-local PENETRATION_THRESHOLD = 1 -- how many penetrating props until collisions start disabling
-local PENETRATION_LIMIT = 8 -- how many penetrating props a player is allowed to have
-local SECONDS_BEFORE_CLEANUP = 60
-local MAX_ENTITIES_PER_TICK = 15 -- How many entities can a player spawn in 1 tick.
-local AUTOBAN_INFRACTIONS = 3 -- How many times does a player need to trigger the anti-lag to get auto banned
-local AUTOBAN_TIME = 300 -- For how many seconds do we automatically ban a suspected crasher?
+local fsb_lag_autoban = CreateConVar("fsb_lag_autoban", "1", {FCVAR_ARCHIVE}, "Allow automatic ghostban of potential crashers")
+local fsb_lag_autoban_infractions = CreateConVar("fsb_lag_autoban_infractions", "3", {FCVAR_ARCHIVE}, "How many times does a player need to trigger the anti-lag to get auto banned")
+local fsb_lag_autoban_time = CreateConVar("fsb_lag_autoban_time", "300", {FCVAR_ARCHIVE}, "For how many seconds do we automatically ban a suspected crasher")
+local fsb_lag_extinguish_threshold = CreateConVar("fsb_lag_extinguish_threshold", "100", {FCVAR_ARCHIVE}, "MSPT for the server to extinguish all the fires")
+local fsb_lag_physlag_threshold = CreateConVar("fsb_lag_physlag_threshold", "50", {FCVAR_ARCHIVE}, "How long a physics simulation has too take for FSB to start searching for issues")
+local fsb_lag_penetration_threshold = CreateConVar("fsb_lag_penetration_threshold", "1", {FCVAR_ARCHIVE}, "How many penetrating props until collisions start disabling")
+local fsb_lag_penetration_limit = CreateConVar("fsb_lag_penetration_limit", "8", {FCVAR_ARCHIVE}, "How many penetrating props a player is allowed to have")
+local fsb_lag_max_entities_per_tick = CreateConVar("fsb_lag_max_entities_per_tick", "15", {FCVAR_ARCHIVE}, "How many entities a player can spawn in 1 tick")
+local sv_hibernate_think = GetConVar("sv_hibernate_think")
 local NUM_FRAMES = 6 -- the avarage of this number of frames is checked against the threashold
 
+cvars.AddChangeCallback("fsb_lag_physlag_threshold", function (_, _, new_value)
+	if physenv.SetLagThreshold == nil then return end
 
-local sv_hibernate_think = GetConVar("sv_hibernate_think")
-local last_ticktime = 0
+	physenv.SetLagThreshold(fsb_lag_physlag_threshold:GetInt())
+end)
 
 ---This will freeze all props that are owned by players.
 function FSB.FreezeAllProps()
@@ -126,6 +128,7 @@ local function logCleanupFrames()
 	FSB.PushLogWithConsole(msg)
 end
 
+local last_ticktime = 0
 hook.Add("Think", "lag_detect", function()
 	local sys_time = SysTime()
 	pushMSPT(GetFrameDelta())
@@ -133,7 +136,7 @@ hook.Add("Think", "lag_detect", function()
 	local should_run_cleanup_logic = ( sv_hibernate_think:GetBool() or not_from_hybernation ) and last_ticktime ~= 0 and not FSB.IsCleanUpInProgress() and game.MaxPlayers() ~= 1
 	if should_run_cleanup_logic then
 		local mspt = getAverageMSPT()
-		if mspt > EXTINGUISH_THRESHOLD then
+		if mspt > fsb_lag_extinguish_threshold:GetInt() then
 			local counter = 0
 			for fire_id, fire in pairs(fire_ents) do
 				counter = counter + 1
@@ -169,7 +172,7 @@ hook.Add("PlayerSpawnObject", "blocked_props", handle_blacklist)
 
 local function handle_ratelimit(ply)
 	if ply.spawns_blocked then return false end
-	if ply.ents_this_tick > MAX_ENTITIES_PER_TICK then
+	if ply.ents_this_tick > fsb_lag_max_entities_per_tick:GetInt() then
 		ply.spawns_blocked = true
 		return false
 	end
@@ -200,7 +203,7 @@ timer.Create("reset_spawn_blocked", 1, 0, function ()
 	for _, v in ipairs(player.GetHumans()) do
 		if v.spawns_blocked then
 			FSB.SendLocalizedMessage("lag.too_many_props", v:Nick())
-			local msg = string.format("More then %i ents were spawned in one tick: ply %s | plysteam: %s", MAX_ENTITIES_PER_TICK, v:Nick(), v:SteamID())
+			local msg = string.format("More then %i ents were spawned in one tick: ply %s | plysteam: %s", fsb_lag_max_entities_per_tick:GetInt(), v:Nick(), v:SteamID())
 			FSB.PushLogWithConsole(msg)
 			v.spawns_blocked = false
 		end
@@ -227,7 +230,7 @@ hook.Add("CanPlayerUnfreeze", "prevent_crash_dupe", function (player, entity, ph
 		end
 		::CONTINUE::
 	end
-	local allow = num_penetrating < PENETRATION_LIMIT
+	local allow = num_penetrating < fsb_lag_penetration_limit:GetInt()
 	if not allow then
 		FSB.RatelimitSet(ratelimit_table, player)
 	end
@@ -237,7 +240,7 @@ end)
 -- HolyLib exclusive code below
 if physenv.SetLagThreshold == nil then return end
 
-physenv.SetLagThreshold(PENETRATION_STOPPER_THRESHOLD)
+physenv.SetLagThreshold(fsb_lag_physlag_threshold:GetInt())
 hook.Add("HolyLib:OnPhysicsLag", "holy_lag_detect", function (delta, phys1, phys2, recalcPhys, callerFunc)
 	FSB.PushLog("Physics lag detected")
 	return physenv.IVP_SkipSimulation
@@ -260,20 +263,21 @@ hook.Add("HolyLib:PostPhysicsLag", "holy_lag_prevent", function(delta)
 		end
 	end
 	for ply, penetrations in pairs(num_penetrations_per_player) do
-		if not IsValid(ply) or penetrations < PENETRATION_THRESHOLD then goto PENETRATINGPROPS_IGNORE end
+		if not IsValid(ply) or penetrations < fsb_lag_penetration_threshold:GetInt() then goto PENETRATINGPROPS_IGNORE end
 		ply:SendLocalizedHint("lag.you_have_penetrating_props", NOTIFY_GENERIC)
 		FSB.PushLogWithConsole("penetrating props, count: %i | ply: %s | plysteam: %s", penetrations, safeNick(ply), safeSteamID(ply))
-		if penetrations > PENETRATION_LIMIT then
+		if penetrations > fsb_lag_penetration_limit:GetInt() then
 			ply.likely_crasher = (ply.likely_crasher or 0) + 1
 			FSB.PushLogWithConsole("likely_crasher status increased, status: %i | ply %s | plysteam %s", ply.likely_crasher, safeNick(ply), safeSteamID(ply))
 			FSB.SendLocalizedMessage("lag.print_penetrating", safeNick(ply), penetrations)
 
-			if ply.likely_crasher >= AUTOBAN_INFRACTIONS then
-				FSB.GhostBan(ply, os.time()+AUTOBAN_TIME, "lag autoban")
-				FSB.SendLocalizedMessage("lag.autobanned", safeNick(ply), AUTOBAN_TIME)
+			if ply.likely_crasher >= fsb_lag_autoban_infractions:GetInt() and fsb_lag_autoban:GetBool() then
+				local autoban_time = fsb_lag_autoban_time:GetInt()
+				FSB.GhostBan(ply, os.time()+autoban_time, "lag autoban")
+				FSB.SendLocalizedMessage("lag.autobanned", safeNick(ply), autoban_time)
 				NADMOD.CleanPlayer(Player(0), ply)
 				FSB.TelemetryLikelyCrasher(ply, penetrations)
-				FSB.PushLogWithConsole("Anticrash autoban, time: %i | ply %s | plysteam %s", AUTOBAN_TIME, safeNick(ply), safeSteamID(ply))
+				FSB.PushLogWithConsole("Anticrash autoban, time: %i | ply %s | plysteam %s", autoban_time, safeNick(ply), safeSteamID(ply))
 			end
 		end
 		::PENETRATINGPROPS_IGNORE::
