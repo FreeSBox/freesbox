@@ -2,7 +2,7 @@
 --You are also free to use it for anything
 --More can be read in petition #823
 
---Let's hope we won't have to face players that want multiple money accouts.
+--Let's hope we won't have to face players that want multiple money accounts.
 --TODO Add integration with the !халява command
 
 ---@class Player

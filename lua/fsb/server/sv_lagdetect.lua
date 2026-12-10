@@ -106,36 +106,6 @@ local function safeSteamID(ply)
 		return "UNK"
 	end
 end
-local function handleCleanUp()
-	FSB.PushLog("Starting lag cleanup")
-	physenv.SetPhysicsPaused(true)
-	stopAllChips()
-	FSB.SendLocalizedMessage("lag.cleanup", SECONDS_BEFORE_CLEANUP)
-	FSB.CleanUpMap(SECONDS_BEFORE_CLEANUP)
-end
-
-local lag_detected = false
-local function setLagDetected()
-	-- This whole lag_detected nonsence is done so that we need more then one frame of lag to cause a cleanup
-	-- there is no point in cleaning up if the lag is already gone
-	resetLastFrames()
-	lag_detected = true
-	timer.Create("remove_lag_detected_flag", 0.5, 1, function ()
-		lag_detected = false
-	end)
-end
-
-local no_cleanup = false
----@param time number for how long should we prevent cleanup for, in seconds
-local function preventCleanUp(time)
-	no_cleanup = true
-	resetLastFrames()
-	print("blocking cleanup")
-	timer.Create("remove_no_cleanup_flag", time, 1, function ()
-		no_cleanup = false
-		print("cleanup allowed again")
-	end)
-end
 
 -- Many fires can lag the game so we store them here and remove them when the server lags.
 local fire_ents = {}
@@ -172,22 +142,6 @@ hook.Add("Think", "lag_detect", function()
 			if counter >= 4 then
 				FSB.PushLogWithConsole("Extinguishing fire due to lag, count: %i", counter)
 			end
-			if counter >= 20 then -- no need to cleanup, we should have fixed the lag already
-				preventCleanUp(1)
-				return
-			end
-		end
-		if not lag_detected and mspt > CLEANUP_THRESHOLD then
-			FSB.TelemetryLagDetected(last_frames)
-			Msg("Cleanup may be needed, ")
-			logCleanupFrames()
-			setLagDetected()
-			return
-		end
-		if not no_cleanup and lag_detected and mspt > CLEANUP_THRESHOLD then
-			Msg("Cleanup needed, ")
-			logCleanupFrames()
-			handleCleanUp()
 		end
 	end
 	last_ticktime = sys_time

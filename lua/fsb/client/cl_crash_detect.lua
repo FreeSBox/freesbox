@@ -1,6 +1,6 @@
 
 local TIMEOUT_TIME = 0.5
-local MAX_MESSAGE_LENGH = 512-64 -- Reserve 64 bytes for other data.
+local MAX_MESSAGE_LENGTH = 512-64 -- Reserve 64 bytes for other data.
 local CHAT_RELAY_ADDRESS = "http://92.38.92.194/chat/"
 local SERVER_INFO_ADDRESS = "http://92.38.92.194/server_info/generic.json"
 
@@ -64,8 +64,8 @@ local function initCrashChat()
 		}
 	end)
 	hook.Add("ECShouldSendMessage", "crash_chat_send", function (msg)
-		if #msg >= MAX_MESSAGE_LENGH then
-			chat.AddText(Color(255,0,0), FSB.Translate("http_chat.too_long", #msg, MAX_MESSAGE_LENGH))
+		if #msg >= MAX_MESSAGE_LENGTH then
+			chat.AddText(Color(255,0,0), FSB.Translate("http_chat.too_long", #msg, MAX_MESSAGE_LENGTH))
 			return false
 		end
 		HTTP{
