@@ -31,7 +31,10 @@ end
 -- If you need to cleanup the map fast, just use ulx cleanup 10. Leave some warning atleast, dimwit
 concommand.Remove("gmod_admin_cleanup")
 concommand.Add("gmod_admin_cleanup",function(ply,_,_,args)
-	if ply ~= NULL and not ply:IsAdmin() then return end
+	if ply ~= NULL and not ply:IsAdmin() then
+		ply:SendLocalizedHint("no_permission")
+		return
+	end
 	if args ~= "" then
 		args = string.Trim(string.lower(args))
 		ply:SendLocalizedHint("cleanup.class",NOTIFY_CLEANUP,3,args)
