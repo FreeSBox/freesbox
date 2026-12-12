@@ -47,6 +47,9 @@ return {
 		["gcc_backdor_in_linux"] = "%s has used Redhat GCC exploit on the server!",
 		["owner_joined"] = "Warning! The OWNER has joined the game!",
 
+		["cleanup.start"] = "%s has started a map cleanup.",
+		["cleanup.class"] = "Cleaned up all %s",
+
 		["ratelimit"] = "This function can only be used once every %f seconds.",
 		["findlag.note"] = "Please note that this is not an objective metric, players with high values here may not necessarily be the cause of the lag!",
 
@@ -154,6 +157,8 @@ return {
 		["gcc_backdor_in_linux"] = "%s использовал Redhat GCC эксплойт на сервере!",
 		["owner_joined"] = "Внимание! На сервер зашёл СОЗДАТЕЛЬ!",
 
+		["cleanup.start"] = "%s запустил очистку карты.",
+		["cleanup.class"] = "Очищены все %s",
 		["ratelimit"] = "Эту функцию можно использовать только раз в %f секунд.",
 		["findlag.note"] = "Значения указанны в попугаях, не факт что игроки с большими значениями вызывают лаги!",
 
