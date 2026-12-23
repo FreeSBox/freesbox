@@ -2,6 +2,7 @@
 local BAD_ENTS = {
     ["gm_novenka_improved"] = {
         ["trigger_physics_trap"] = true,
+        ["lua_run"] = true,
     },
     ["gm_bigcity_winter"] = {
         ["*174"] = true, -- The "screamer" blinder
