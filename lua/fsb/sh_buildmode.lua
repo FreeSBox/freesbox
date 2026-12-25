@@ -253,13 +253,15 @@ local BUILD_VEHICLES =
 
 local IN_PVP_MAGIC_VALUE = 0xFFAAAC -- Don't push this value too far, it's transmited as a 32bit float.
 local PVP_NET_FLOAT = "PVPModeEnd"
-
+local function isRasstrelHappeningRightNow()
+    return os.time() >= 1798657200 and os.time() < 1798830000
+end
 ---@class Player
 local PLAYER = FindMetaTable("Player")
 
 ---@return boolean
 function PLAYER:InPVPMode()
-	return self:GetNWFloat(PVP_NET_FLOAT) > CurTime()
+	return self:GetNWFloat(PVP_NET_FLOAT) > CurTime() or isRasstrelHappeningRightNow()
 end
 
 ---@return number
@@ -290,6 +292,10 @@ end
 
 ---Removes all weapons and calls MarkAsReadyForBuild
 function PLAYER:PutIntoBUILD()
+	if isRasstrelHappeningRightNow() then
+		self:SendLocalizedMessage("pvp.dvizuha")
+		return
+	end
 	local player_weapons = self:GetWeapons()
 	for _, weapon in ipairs(player_weapons) do
 		if not BUILD_WEAPONS[weapon:GetClass()] then
@@ -452,12 +458,16 @@ hook.Add("PlayerNoClip", "prevent_noclip_in_pvp", function (ply, enable_noclip)
 	if enable_noclip and ply:InPVPMode() then
 		if CLIENT and not math.IsNearlyEqual(lastmsg, curtime, 4) then
 			local end_time = ply:PVPModeEndTime()
+			lastmsg = curtime
+			if isRasstrelHappeningRightNow() then
+				FSB.Notify("pvp.dvizuha", NOTIFY_ERROR, 5)
+				return
+			end
 			if end_time == IN_PVP_MAGIC_VALUE then
 				FSB.Notify("pvp.no_noclip", NOTIFY_ERROR, 10)
 			else
 				FSB.Notify("pvp.no_noclip_time", NOTIFY_GENERIC, 5, ply:PVPModeEndTime()-curtime)
 			end
-			lastmsg = curtime
 		end
 		return false
 	end
