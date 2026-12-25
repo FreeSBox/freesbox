@@ -254,7 +254,7 @@ local BUILD_VEHICLES =
 local IN_PVP_MAGIC_VALUE = 0xFFAAAC -- Don't push this value too far, it's transmited as a 32bit float.
 local PVP_NET_FLOAT = "PVPModeEnd"
 local function isRasstrelHappeningRightNow()
-    return os.time() >= 1798561200 and os.time() < 1800423600
+    return os.time() >= 1798657200 and os.time() < 1798830000
 end
 ---@class Player
 local PLAYER = FindMetaTable("Player")
