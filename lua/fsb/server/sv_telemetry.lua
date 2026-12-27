@@ -1,18 +1,3 @@
-local fsb_telemetry_zabbix_enable  = CreateConVar("fsb_telemetry_zabbix_enable", "0", FCVAR_ARCHIVE, "Should we try to send telemetry to zabbix")
-local fsb_telemetry_zabbix_host   = CreateConVar("fsb_telemetry_zabbix_host", "Zabbix server", FCVAR_ARCHIVE, "Zabbix host")
-local fsb_telemetry_zabbix_token   = CreateConVar("fsb_telemetry_zabbix_token", "0", FCVAR_ARCHIVE, "Zabbix API token")
-local fsb_telemetry_zabbix_address = CreateConVar("fsb_telemetry_zabbix_address", "http://192.168.1.1:80/api_jsonrpc.php", FCVAR_ARCHIVE,
-	[[Zabbix server address. Ex.: http://192.168.1.1:80/api_jsonrpc.php
-	Note that for this example the server must be launched with the -allowlocalhttp argument]]
-)
-
-function FSB.MakeZabbixParam(key, value)
-	return {
-		key=key,
-		value=value,
-		host=fsb_telemetry_zabbix_host:GetString()
-	}
-end
 
 sql.Query([[CREATE TABLE IF NOT EXISTS fsb_telemetry (
 	type TEXT,
